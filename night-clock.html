@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Night Clock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500&family=Martian+Mono:wght@300;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0705;
+    --ember:#e8763a;
+    --rust:#6b4a36;
+    --umber:#4a3324;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{
+    width:100%; height:100%;
+    background:var(--bg);
+    overflow:hidden;
+    font-family:'Archivo', sans-serif;
+    user-select:none;
+  }
+  body.idle{cursor:none;}
+  .stage{
+    position:fixed; inset:0;
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+  }
+  .glow{
+    position:absolute;
+    width:60vw; height:60vw;
+    max-width:900px; max-height:900px;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(232,118,58,0.16), rgba(232,118,58,0) 70%);
+    animation:breathe 9s ease-in-out infinite;
+    pointer-events:none;
+  }
+  @keyframes breathe{
+    0%,100%{opacity:.55; transform:scale(1);}
+    50%{opacity:.9; transform:scale(1.08);}
+  }
+  .time{
+    position:relative;
+    font-family:'Martian Mono', monospace;
+    font-weight:500;
+    font-size:clamp(4rem, 17vw, 11rem);
+    letter-spacing:0.02em;
+    color:var(--ember);
+    text-shadow:0 0 40px rgba(232,118,58,0.35), 0 0 90px rgba(232,118,58,0.15);
+    display:flex; align-items:baseline;
+  }
+  .colon{ transition:opacity .15s linear; }
+  .colon.off{ opacity:.15; }
+  .secs{
+    font-size:0.32em;
+    color:var(--rust);
+    margin-left:0.2em;
+    align-self:flex-end;
+    margin-bottom:0.14em;
+  }
+  .date{
+    position:relative;
+    margin-top:1.4rem;
+    font-size:clamp(0.95rem, 1.6vw, 1.4rem);
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--rust);
+  }
+  .hint{
+    position:fixed;
+    bottom:5vh;
+    font-size:0.8rem;
+    letter-spacing:0.08em;
+    color:var(--umber);
+    opacity:0;
+    transition:opacity .6s ease;
+    pointer-events:none;
+    text-align:center;
+    width:100%;
+  }
+  .hint.show{ opacity:1; }
+  .dimmer{
+    position:fixed; inset:0;
+    background:#000;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .25s linear;
+    z-index:5;
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="glow"></div>
+    <div class="time" id="time"></div>
+    <div class="date" id="date"></div>
+  </div>
+  <div class="hint" id="hint">&uarr; / &darr; brightness &nbsp;&middot;&nbsp; tap anywhere to switch 12h / 24h</div>
+  <div class="dimmer" id="dimmer"></div>
+
+<script>
+let is24 = true;
+let dim = 0;
+const dimmer = document.getElementById('dimmer');
+const hint = document.getElementById('hint');
+const timeEl = document.getElementById('time');
+const dateEl = document.getElementById('date');
+
+function pad(n){ return n.toString().padStart(2,'0'); }
+
+function render(){
+  const now = new Date();
+  let h = now.getHours();
+  const m = pad(now.getMinutes());
+  const s = pad(now.getSeconds());
+  let suffix = '';
+  if(!is24){
+    suffix = h >= 12 ? ' PM' : ' AM';
+    h = h % 12; if(h === 0) h = 12;
+  }
+  const blink = now.getSeconds() % 2 === 0 ? '' : ' off';
+  timeEl.innerHTML =
+    pad(h) +
+    '<span class="colon' + blink + '">:</span>' +
+    m +
+    '<span class="secs">' + s + suffix + '</span>';
+  dateEl.textContent = now.toLocaleDateString(undefined, { weekday:'long', month:'long', day:'numeric' });
+}
+
+function setDim(v){
+  dim = Math.max(0, Math.min(0.85, v));
+  dimmer.style.opacity = dim;
+}
+
+let idleTimer;
+function wake(){
+  hint.classList.add('show');
+  document.body.classList.remove('idle');
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    hint.classList.remove('show');
+    document.body.classList.add('idle');
+  }, 4000);
+}
+
+document.addEventListener('keydown', e => {
+  if(e.key === 'ArrowUp'){ setDim(dim - 0.1); wake(); }
+  if(e.key === 'ArrowDown'){ setDim(dim + 0.1); wake(); }
+});
+document.addEventListener('mousemove', wake);
+document.addEventListener('click', () => { is24 = !is24; render(); wake(); });
+
+render();
+setInterval(render, 1000);
+wake();
+</script>
+</body>
+</html>
